@@ -74,7 +74,7 @@ ALL_CLEAR = "No alerts in effect"
 # arrives as several bulletins carrying one message, and the channel should
 # see that message once.
 _seen: set[str] = set()
-_primed = False
+_primed: bool = False
 
 
 class Alert(NamedTuple):
