@@ -28,7 +28,7 @@ def generate_alert_messages(entry: dict):
     return pack_messages([title, date, link], sep="\n")
 
 
-@task("oc_transpo_alerts", interval=timedelta(minutes=1), channel=OTT_ALERTS,
+@task("oc_transpo_alerts", interval=timedelta(minutes=10), channel=OTT_ALERTS,
       help="Announce new OC Transpo service alerts")
 async def oc_transpo_alerts(ctx: TaskContext) -> None:
     global _primed
