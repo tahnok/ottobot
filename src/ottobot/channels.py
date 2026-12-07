@@ -31,6 +31,7 @@ TESTING = ChannelConfig(1, "#testing")
 OTTOBOT_TESTING = ChannelConfig(2, "#ottobot-testing")
 OTT_ALERTS = ChannelConfig(3, "#ott-alerts")
 BOTS = ChannelConfig(4, "#bots")
+TRANSPO_ALERTS = ChannelConfig(5, "#oc-transpo")
 
 CHANNELS: tuple[ChannelConfig, ...] = (
     PUBLIC,
@@ -38,6 +39,7 @@ CHANNELS: tuple[ChannelConfig, ...] = (
     OTTOBOT_TESTING,
     OTT_ALERTS,
     BOTS,
+    TRANSPO_ALERTS,
 )
 
 # Where the bot answers commands. It still *hears* every channel it has
