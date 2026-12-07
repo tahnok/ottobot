@@ -39,7 +39,7 @@ CHANNELS: tuple[ChannelConfig, ...] = (
     OTTOBOT_TESTING,
     OTT_ALERTS,
     BOTS,
-    TRANSPO_ALERTS
+    TRANSPO_ALERTS,
 )
 
 # Where the bot answers commands. It still *hears* every channel it has
