@@ -5,7 +5,7 @@ from datetime import timedelta
 import feedparser
 
 from ottobot import TaskContext, task
-from ottobot.channels import OTT_ALERTS
+from ottobot.channels import TRANSPO_ALERTS
 from ottobot.messages import MAX_MESSAGE_LEN, pack_messages
 
 logger = logging.getLogger(__name__)
@@ -23,13 +23,17 @@ def generate_alert_messages(entry: dict):
     title = entry["title"]
 
     if len(title) > MAX_MESSAGE_LEN:
-        title = title[:MAX_MESSAGE_LEN - 3].strip() + "..."
+        title = title[: MAX_MESSAGE_LEN - 3].strip() + "..."
 
     return pack_messages([title, date, link], sep="\n")
 
 
-@task("oc_transpo_alerts", interval=timedelta(minutes=10), channel=OTT_ALERTS,
-      help="Announce new OC Transpo service alerts")
+@task(
+    "oc_transpo_alerts",
+    interval=timedelta(minutes=10),
+    channel=TRANSPO_ALERTS,
+    help="Announce new OC Transpo service alerts",
+)
 async def oc_transpo_alerts(ctx: TaskContext) -> None:
     global _primed
     global _seen
