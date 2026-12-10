@@ -1,18 +1,18 @@
-import logging
-import traceback
 from datetime import timedelta
 
 import feedparser
+import httpx
 
 from ottobot import TaskContext, task
 from ottobot.channels import TRANSPO_ALERTS
 from ottobot.messages import MAX_MESSAGE_LEN, pack_messages
 
-logger = logging.getLogger(__name__)
-
 RSS_URL = "https://www.octranspo.com/en/feeds/updates-en/"
 
 _primed: bool = False
+# Every alert id announced, or in the feed on the priming run. Never pruned:
+# ids are small and few, and an alert that drops out of the feed and comes
+# back shouldn't be announced twice.
 _seen: set[str] = set()
 
 
@@ -28,6 +28,24 @@ def generate_alert_messages(entry: dict):
     return pack_messages([title, date, link], sep="\n")
 
 
+async def fetch_entries() -> list[dict]:
+    """Fetch the feed's entries, raising if it can't be fetched or isn't a feed.
+
+    feedparser is only handed the body: given a URL it makes a blocking
+    request, and returns an HTTP error or timeout as an empty feed.
+    """
+    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as client:
+        response = await client.get(RSS_URL)
+        response.raise_for_status()
+    feed = feedparser.parse(response.content)
+    # An unrecognized document (e.g. an HTML error page) has no version; a
+    # parse error with no entries is a truncated feed. Neither means there
+    # are no alerts.
+    if not feed.get("version") or (feed.bozo and not feed.entries):
+        raise ValueError("OC Transpo response is not a readable RSS feed")
+    return feed.entries
+
+
 @task(
     "oc_transpo_alerts",
     interval=timedelta(minutes=10),
@@ -36,28 +54,17 @@ def generate_alert_messages(entry: dict):
 )
 async def oc_transpo_alerts(ctx: TaskContext) -> None:
     global _primed
-    global _seen
 
-    try:
-        feed = feedparser.parse(RSS_URL)
-    except Exception as e:
-        logger.error(f"Error while fetching OC Transpo feed: {e}")
-        traceback.print_exception(e)
-        return
+    # A failed fetch just raises: the runner logs a raising task and keeps
+    # the schedule going, and the state below is untouched for the next poll.
+    entries = await fetch_entries()
 
-    alerts = [entry for entry in feed["entries"] if entry["id"] not in _seen]
+    new = [entry for entry in entries if entry["id"] not in _seen]
+    _seen.update(entry["id"] for entry in new)
 
     if not _primed:
-        _seen.update(alert["id"] for alert in alerts)
         _primed = True
         return
 
-    messages = []
-
-    for alert in alerts:
-        messages += generate_alert_messages(alert)
-
-    await ctx.reply_many(messages)
-
-    _seen.clear()
-    _seen.update(alert["id"] for alert in alerts)
+    for entry in new:
+        await ctx.reply_many(generate_alert_messages(entry))

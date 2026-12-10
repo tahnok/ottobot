@@ -16,6 +16,7 @@ import pytest
 from ottobot.config import BotConfig
 from ottobot.context import TaskContext
 from ottobot.tasks import hydro_outages as outages_mod
+from ottobot.tasks import oc_transpo as transpo_mod
 from ottobot.tasks import weather_alerts as alerts_mod
 
 pytestmark = pytest.mark.live
@@ -107,3 +108,10 @@ class TestHydroOutages:
         result = await outages_mod.hydro_outages(ctx)
         assert result is None or result.startswith("Hydro Ottawa: ")
         assert outages_mod._last_updated_at is not None
+
+
+class TestOcTranspo:
+    async def test_entries_carry_the_fields_the_task_reads(self) -> None:
+        for entry in await transpo_mod.fetch_entries():
+            assert entry["id"]
+            assert transpo_mod.generate_alert_messages(entry)
