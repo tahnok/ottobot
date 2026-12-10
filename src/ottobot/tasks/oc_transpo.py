@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 
 import feedparser
@@ -9,11 +10,26 @@ from ottobot.messages import MAX_MESSAGE_LEN, pack_messages
 
 RSS_URL = "https://www.octranspo.com/en/feeds/updates-en/"
 
+# Cancelled trips have ids like ".../alerts#85-0-1796907060-1", where the last
+# number is only the entry's position in the list.
+_POSITION_SUFFIX = re.compile(r"(/alerts#.+-\d+)-\d+$")
+
 _primed: bool = False
-# Every alert id announced, or in the feed on the priming run. Never pruned:
-# ids are small and few, and an alert that drops out of the feed and comes
+# Every alert key announced, or in the feed on the priming run. Never pruned:
+# keys are small and few, and an alert that drops out of the feed and comes
 # back shouldn't be announced twice.
 _seen: set[str] = set()
+
+
+def alert_key(entry: dict) -> str:
+    """A key for an alert that stays the same from one poll to the next.
+
+    A cancelled trip's id changes whenever one listed above it comes or goes,
+    so its position is dropped. The title goes in instead, so two trips that
+    share the rest of the id aren't mistaken for one.
+    """
+    stable, replaced = _POSITION_SUFFIX.subn(r"\1", entry["id"])
+    return f"{stable} {entry['title']}" if replaced else stable
 
 
 def generate_alert_messages(entry: dict):
@@ -59,12 +75,13 @@ async def oc_transpo_alerts(ctx: TaskContext) -> None:
     # the schedule going, and the state below is untouched for the next poll.
     entries = await fetch_entries()
 
-    new = [entry for entry in entries if entry["id"] not in _seen]
-    _seen.update(entry["id"] for entry in new)
+    # Keyed, so a trip listed twice in one fetch is announced once.
+    new = {key: entry for entry in entries if (key := alert_key(entry)) not in _seen}
+    _seen.update(new)
 
     if not _primed:
         _primed = True
         return
 
-    for entry in new:
+    for entry in new.values():
         await ctx.reply_many(generate_alert_messages(entry))

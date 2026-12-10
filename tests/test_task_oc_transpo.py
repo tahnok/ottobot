@@ -115,3 +115,45 @@ async def test_failed_poll_raises_and_leaves_state_alone(
     with pytest.raises((httpx.HTTPError, ValueError)):
         await poll(api, failure)
     assert len(await poll(api, feed(3, 1, 2))) == 1
+
+
+def trips(*ids: str, title: str = "85 Lees : Cancelled trip") -> httpx.Response:
+    """A feed of cancelled trips, numbered by position as the real one is."""
+    items = "".join(
+        f"<item><title>{title}</title>"
+        "<pubDate>Thu, 10 Dec 2026 07:51:00 -0500</pubDate>"
+        f"<link>{url}</link><guid>{url}</guid></item>"
+        for url in (
+            f"https://www.octranspo.com/en/alerts#{trip}-{position}"
+            for position, trip in enumerate(ids)
+        )
+    )
+    return httpx.Response(
+        200, text=f'<rss version="2.0"><channel>{items}</channel></rss>'
+    )
+
+
+async def test_cancelled_trip_is_not_repeated_when_its_position_shifts(
+    api: respx.MockRouter,
+) -> None:
+    # Regression: ids seen live on 2026-12-10, renumbered as trips came and went.
+    first, second, third = "57-0-1796903760", "85-0-1796907060", "98-0-1796908020"
+    await poll(api, feed())
+    assert len(await poll(api, trips(first, second))) == 2
+    assert await poll(api, trips(second)) == []
+    assert len(await poll(api, trips(third, second))) == 1
+
+
+async def test_cancelled_trips_on_one_route_are_each_announced(
+    api: respx.MockRouter,
+) -> None:
+    await poll(api, trips("85-0-1796907060"))
+    assert len(await poll(api, trips("85-0-1796907060", "85-0-1796909999"))) == 1
+
+
+async def test_cancelled_trips_differing_only_by_title_are_both_announced(
+    api: respx.MockRouter,
+) -> None:
+    await poll(api, trips("85-0-1796907060"))
+    sent = await poll(api, trips("85-0-1796907060", title="85 Bayshore"))
+    assert len(sent) == 1
