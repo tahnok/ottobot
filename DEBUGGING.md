@@ -37,9 +37,23 @@ retried send as one packet, not two.
 
 ## Beacon API
 
-Base URL: `https://analyzer.meshmapper.net/api/v1`. It's public, read-only
-and unauthenticated, and needs no key. It's rate-limited to about 300
-requests/min per IP. Full contract:
+> **Scripts are blocked (since December 2026).** analyzer.meshmapper.net now
+> refuses automated clients: `curl`, Python and other scripts get `403` with
+> `x-mm-scrapeblock: refused`, whatever User-Agent they send. Don't try to
+> get around it. Open the analyzer in a browser instead. The endpoints below
+> are what the web app loads, so they still describe the data, and you can
+> see the responses in the browser's network panel. MeshMapper's keyed APIs
+> (<https://wiki.meshmapper.net/api-keys/>) cover coverage, observers and
+> channel definitions, not packets or channel messages, so a MeshMapper API
+> key doesn't unlock this. For scripted access, ask the MeshMapper team.
+> Self-hosted Beacon can give named callers a key for its read-only MCP
+> endpoint (`BEACON_MCP_KEYS`), which serves the same data.
+>
+> For channels the bot has joined, Honeycomb's `dispatch` spans are often
+> enough on their own: the bot records every message it hears, with sender,
+> text and packet hash.
+
+Base URL: `https://analyzer.meshmapper.net/api/v1`. Full contract:
 <https://github.com/MeshCore-Beacon/beacon-docs/blob/main/docs/api-contract.md>
 (Swagger is at `/swagger/index.html` on the server).
 
@@ -55,9 +69,9 @@ API conventions:
 
 ### Look up one packet: who heard it, and by which route
 
-```bash
-curl -s https://analyzer.meshmapper.net/api/v1/packets/<hash> | jq
-```
+In a browser, open `https://m.tahnok.ca/<hash>`, which goes to
+`https://analyzer.meshmapper.net/?hash=<hash>&analyze=1`. The page loads
+`GET /packets/<hash>`.
 
 Useful fields:
 
@@ -83,11 +97,7 @@ bot sends collides there, nothing gets out.
 
 ### List a channel's messages
 
-```bash
-curl -s 'https://analyzer.meshmapper.net/api/v1/channels/<id>/messages?limit=200' | jq
-```
-
-This returns messages newest first. Each message has `packetHash`,
+`GET /channels/<id>/messages?limit=200` returns messages newest first. Each message has `packetHash`,
 `senderName`, `content`, `sentAt` and `observationCount`. Page back with
 `cursor` until you pass the time you're interested in.
 
@@ -169,6 +179,7 @@ build was still running. This happened with the fix in #122: it merged about
    reached the mesh but not the user, the problem is the route back to them,
    not the bot.
 
-A short Python loop over `/channels/<id>/messages` that prints `sentAt`,
-`packetHash`, `observationCount`, `senderName` and `content` for a time window
-is usually enough. No client library is needed.
+Because the analyzer blocks scripts, do step 4 in the browser. For `#bots`
+and `#testing` you can usually skip it: the bot hears its own channels, so a
+Honeycomb query of raw `dispatch` spans for the window (sender, text, packet
+hash) shows what else was said there, including another bot's replies.
