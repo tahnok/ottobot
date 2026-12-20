@@ -108,9 +108,7 @@ handlers can record spans unconditionally.
 ## Debugging on the mesh
 
 `DEBUGGING.md` covers investigating dropped or missing replies with
-Honeycomb (what the bot did) and the Beacon packet analyzer at
-analyzer.meshmapper.net (what the rest of the mesh heard), joined by the
-packet hash.
+Honeycomb, which records what the bot heard and did.
 
 ## Testing notes
 

@@ -21,10 +21,10 @@ from meshcore import EventType, MeshCore
 from meshcore.events import Event, Subscription
 from opentelemetry.trace import StatusCode
 
-from .beacon import PAYLOAD_TYPE_TRACE, packet_hash
 from .bot import Ottobot
 from .channels import PUBLIC, ChannelConfig, channel_for_index
 from .config import BotConfig
+from .packet_hash import PAYLOAD_TYPE_TRACE, packet_hash
 from .radio import RADIO
 from .context import IncomingMessage, TaskContext, split_path
 from .registry import ScheduledTask
@@ -53,8 +53,8 @@ PATH_HASH_MODE_2_BYTE = 1
 # returns as soon as the firmware has *queued* a message, not when the radio
 # has finished putting it on the air — which takes up to ~0.5 s at the
 # configured preset (SF7/BW62.5). And once on the air, a message keeps the
-# channel busy for seconds more as repeaters re-flood it (Beacon shows a
-# flood lasting ~4.5 s). A send made in that window collides at the bot's
+# channel busy for seconds more as repeaters re-flood it (a flood
+# lasts ~4.5 s). A send made in that window collides at the bot's
 # repeater and is silently lost (seen with the middle chunk of !help), so
 # sends are serialized and held this far apart.
 SEND_SPACING_SECONDS = 4.0
@@ -225,7 +225,7 @@ class MeshCoreRunner:
         # out, so back-to-back sends are spaced (see SEND_SPACING_SECONDS).
         self._send_lock = asyncio.Lock()
         self._last_send_at: float | None = None
-        # Beacon packet hashes of recently heard channel packets, keyed by
+        # Packet hashes of recently heard channel packets, keyed by
         # the library's message hash (see _on_rx_log / _packet_hash_for).
         self._packet_hashes: OrderedDict[int, str] = OrderedDict()
         # The send currently waiting to hear a repeater re-flood it, as its
@@ -448,7 +448,7 @@ class MeshCoreRunner:
         """Trace each packet the radio hears, and remember channel packets' hashes.
 
         The decoded CHANNEL_MSG_RECV that follows a channel packet carries
-        only the text, not the packet it came in, so its Beacon hash is
+        only the text, not the packet it came in, so its packet hash is
         computed here from the raw packet. The library tags a channel packet
         it could decrypt with a msg_hash of its timestamp and text, which
         _packet_hash_for recomputes from the decoded message to pair the two
@@ -463,7 +463,7 @@ class MeshCoreRunner:
             self._note_repeat(log)
         pkt_payload = log.get("pkt_payload")
         # The library reports a packet too short to parse as type -1.
-        # TRACE packets aren't hashed: Beacon hashes them differently.
+        # TRACE packets aren't hashed: their hash also covers the path length.
         hash_hex = None
         if (
             isinstance(payload_type, int)
@@ -521,7 +521,7 @@ class MeshCoreRunner:
             pass
 
     def _packet_hash_for(self, payload: dict[str, Any]) -> str | None:
-        """The Beacon hash of the packet a CHANNEL_MSG_RECV arrived in, if heard."""
+        """The hash of the packet a CHANNEL_MSG_RECV arrived in, if heard."""
         msg_hash = payload.get("txt_hash")
         if msg_hash is None:
             # Only newer frames carry txt_hash; it's the same hash the

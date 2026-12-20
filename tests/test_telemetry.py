@@ -367,7 +367,7 @@ class TestRunnerSpans:
         assert [e.name for e in span.events] == ["exception"]
 
 
-# test_beacon's GRP_TXT packet, as heard after two repeaters (2-byte hashes
+# test_packet_hash's GRP_TXT packet, as heard after two repeaters (2-byte hashes
 # a1b2, c3d4) flooded it on.
 HEARD_GRP_TXT = bytes.fromhex(
     "15"
@@ -397,7 +397,7 @@ class TestRxPacketSpans:
         span = named(spans, "rx packet")
         assert span.parent is None
         assert attributes(span) == {
-            # The hash Beacon gave this packet; the path doesn't change it.
+            # This packet's known hash; the path doesn't change it.
             "ottobot.packet_hash": "90d5b457307ec193",
             "ottobot.payload_type": "GRP_TXT",
             "ottobot.route_type": "FLOOD",
