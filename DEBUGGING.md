@@ -14,7 +14,7 @@ reply up, not how far the reply got after that.
 
 Every packet is identified by a hash of its payload:
 `SHA-256(payload_type byte + payload)[:8]`, as hex (see
-`src/ottobot/packet_hash.py`). The path isn't hashed, so every relayed copy
+`src/ottobot/beacon.py`). The path isn't hashed, so every relayed copy
 of a message has the same hash, whichever repeaters it came through. The
 firmware uses the same hash to drop duplicate floods.
 

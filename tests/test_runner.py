@@ -9,7 +9,7 @@ from meshcore import EventType
 from helpers import FakeMeshCore
 from ottobot import Context, Ottobot, TaskContext
 from ottobot import runner as runner_module
-from ottobot.packet_hash import packet_hash
+from ottobot.beacon import packet_hash
 from ottobot.channels import PUBLIC, ChannelConfig
 from ottobot.config import BotConfig
 from ottobot.radio import RADIO

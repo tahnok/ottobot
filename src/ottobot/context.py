@@ -30,8 +30,8 @@ class IncomingMessage:
     means N+1 bytes per hop (mode 0 = legacy 1-byte hashes, mode 2 =
     3-byte hashes).
 
-    packet_hash is the hex hash that identifies the packet (see
-    ottobot.packet_hash), when the transport could match the message to the raw
+    packet_hash is the hex hash Beacon identifies the packet by (see
+    ottobot.beacon), when the transport could match the message to the raw
     packet it arrived in; None otherwise.
 
     raw is the unmodified event payload from the transport — for meshcore,

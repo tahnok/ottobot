@@ -18,7 +18,7 @@ from hypothesis import strategies as st
 
 from helpers import ReplyRecorder, addressed, channel_msg
 from ottobot import Ottobot
-from ottobot.packet_hash import PACKET_HASH_SIZE, PAYLOAD_TYPE_TRACE, packet_hash
+from ottobot.beacon import PACKET_HASH_SIZE, PAYLOAD_TYPE_TRACE, packet_hash
 from ottobot.messages import MAX_MESSAGE_LEN
 from ottobot.channels import COMMAND_CHANNELS
 from ottobot.commands import echo, register_module, roll
@@ -273,7 +273,7 @@ def test_zero_hops_is_direct(path_len: int, path: str | None) -> None:
     assert message.path_description == "direct"
 
 
-# --- packet hash ------------------------------------------------------------
+# --- beacon -----------------------------------------------------------------
 
 
 @given(
